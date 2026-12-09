@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEONCAP</title>
+  <link rel="stylesheet" href="theme.css" />
+  <link rel="stylesheet" href="sidebar.css" />
+  <script type="module" src="sidebar.js" defer></script>
+</head>
+<body>
+  <!-- Collapsed strip -->
+  <div id="strip" class="strip" title="Expand NEONCAP">
+    <div class="strip-dot"></div>
+    <div class="strip-text">NEONCAP</div>
+  </div>
+
+  <!-- Expanded panel -->
+  <main id="bar" class="panel textured brackets bar">
+    <header class="head" data-tauri-drag-region>
+      <img src="assets/icon_128.png" class="logo" alt="" data-tauri-drag-region onerror="this.style.display='none'" />
+      <div class="brand" data-tauri-drag-region>NEON<span>CAP</span></div>
+      <button id="collapse" class="mini" title="Collapse to strip">
+        <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </header>
+
+    <div class="label sec">Source</div>
+    <div class="grid3">
+      <button id="src-region" class="btn" title="Draw a region (Wireframe)">
+        <svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><rect x="8" y="8" width="8" height="8" stroke-dasharray="2 2"/></svg>
+        Area
+      </button>
+      <button id="src-window" class="btn" title="Pick a window">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 9h18"/><circle cx="6" cy="7" r=".5"/></svg>
+        Win
+      </button>
+      <button id="src-screen" class="btn" title="Whole screen">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>
+        Scrn
+      </button>
+    </div>
+    <div id="src-info" class="src-info mono">NO TARGET</div>
+
+    <div class="divider"></div>
+
+    <div class="label sec">Input</div>
+    <div class="grid2">
+      <button id="tg-sys" class="btn tog" title="Record system audio">
+        <svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/></svg>
+        Sys
+      </button>
+      <button id="tg-mic" class="btn tog" title="Record microphone">
+        <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21M8.5 21h7"/></svg>
+        Mic
+      </button>
+    </div>
+    <div class="fps" title="Frame rate">
+      <button id="fps30" class="fbtn">30</button>
+      <button id="fps60" class="fbtn">60</button>
+      <span class="label">FPS</span>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="rec-wrap">
+      <button id="rec" class="rec" title="Record (Ctrl+Shift+R)">
+        <span class="rec-core"></span>
+      </button>
+      <div id="timer" class="timer mono">00:00:00</div>
+      <div id="status" class="status label">STANDBY</div>
+    </div>
+
+    <div class="grid2">
+      <button id="pause" class="btn" title="Pause / resume (Ctrl+Shift+P)" disabled>
+        <svg id="pause-ico" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>
+        <span id="pause-txt">Pause</span>
+      </button>
+      <button id="stop" class="btn magenta" title="Stop and export" disabled>
+        <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>
+        Stop
+      </button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="grid2">
+      <button id="shot" class="btn" title="Screenshot target (Ctrl+Shift+S)">
+        <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        Shot
+      </button>
+      <button id="folder" class="btn" title="Open recordings folder">
+        <svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg>
+        Files
+      </button>
+    </div>
+    <button id="last" class="btn wide" title="Open the export panel for the last recording" disabled>
+      <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg>
+      Last
+    </button>
+    <div class="grid2 small-row">
+      <button id="ghost" class="btn tog" title="Ghost: hide NEONCAP from recordings. Remote-desktop tools (Parsec, RDP…) then can't see it either.">
+        <svg viewBox="0 0 24 24"><path d="M6 20V10a6 6 0 0112 0v10l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5z"/><circle cx="10" cy="11" r=".8"/><circle cx="14" cy="11" r=".8"/></svg>
+        Ghost
+      </button>
+      <button id="quit" class="btn quit" title="Quit NEONCAP">
+        <svg viewBox="0 0 24 24"><path d="M12 3v8M6.3 6.3a8 8 0 1011.4 0"/></svg>
+        Quit
+      </button>
+    </div>
+  </main>
+
+  <div id="toast" class="toast"></div>
+</body>
+</html>

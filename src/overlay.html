@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>NEONCAP overlay</title>
+  <link rel="stylesheet" href="theme.css" />
+  <link rel="stylesheet" href="overlay.css" />
+  <script type="module" src="overlay.js" defer></script>
+</head>
+<body>
+  <div id="shade" class="shade"></div>
+  <div id="hint" class="hint panel"></div>
+
+  <div id="box" class="box hidden">
+    <div class="grid-lines"></div>
+    <div id="dims" class="dims mono"></div>
+    <i class="h nw" data-h="nw"></i><i class="h n" data-h="n"></i><i class="h ne" data-h="ne"></i>
+    <i class="h e" data-h="e"></i><i class="h se" data-h="se"></i><i class="h s" data-h="s"></i>
+    <i class="h sw" data-h="sw"></i><i class="h w" data-h="w"></i>
+  </div>
+
+  <div id="tools" class="tools panel hidden">
+    <select id="preset" title="Snap to a preset size">
+      <option value="">Free</option>
+      <option value="1280x720">720p</option>
+      <option value="1920x1080">1080p</option>
+      <option value="1080x1080">1:1 1080</option>
+      <option value="1080x1920">9:16 1080</option>
+    </select>
+    <button id="ok" class="btn primary">✓ Lock</button>
+    <button id="cancel" class="btn">✕</button>
+  </div>
+</body>
+</html>

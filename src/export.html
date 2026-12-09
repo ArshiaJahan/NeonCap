@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>NEONCAP · Export</title>
+  <link rel="stylesheet" href="theme.css" />
+  <link rel="stylesheet" href="export.css" />
+  <script type="module" src="export.js" defer></script>
+</head>
+<body>
+  <main class="panel textured brackets wrap">
+    <header class="head" data-tauri-drag-region>
+      <div class="title" data-tauri-drag-region>
+        <span class="tag">EXPORT</span>
+        <span id="title-txt" data-tauri-drag-region>Optimize for sharing</span>
+      </div>
+      <button id="close" class="x" title="Close">✕</button>
+    </header>
+
+    <!-- Progress -->
+    <section id="v-run" class="view">
+      <div class="label" id="run-preset">AV1 · QUALITY</div>
+      <div class="meter"><div id="bar" class="meter-fill"></div><div class="meter-ticks"></div></div>
+      <div class="row stats mono">
+        <span id="pct">0%</span>
+        <span id="speed">—</span>
+        <span id="eta">ETA —</span>
+      </div>
+      <div class="row end"><button id="cancel" class="btn magenta pad">Abort</button></div>
+    </section>
+
+    <!-- Done -->
+    <section id="v-done" class="view">
+      <div class="result">
+        <div>
+          <div class="label">Output</div>
+          <div id="size" class="big mono">—</div>
+          <div id="ratio" class="dim mono"></div>
+        </div>
+        <div class="meta mono" id="meta"></div>
+      </div>
+      <div id="path" class="path mono" title=""></div>
+      <video id="vid-done" class="vid done-vid" muted loop autoplay playsinline></video>
+      <div id="compat" class="compat"></div>
+      <div class="row actions">
+        <button id="copy" class="btn primary pad" title="Copy the file so you can paste it into Discord, Slack, email…">⧉ Copy file</button>
+        <button id="reveal" class="btn pad">Show in folder</button>
+        <button id="play" class="btn pad">▶ Play</button>
+        <button id="redo" class="btn pad">Re-export…</button>
+      </div>
+    </section>
+
+    <!-- Options -->
+    <section id="v-opts" class="view">
+      <video id="vid" class="vid" muted preload="metadata"></video>
+      <div class="trim">
+        <div class="label">Trim</div>
+        <div class="trim-track">
+          <div id="trim-sel" class="trim-sel"></div>
+          <input id="tin" type="range" min="0" max="1000" value="0" step="1" />
+          <input id="tout" type="range" min="0" max="1000" value="1000" step="1" />
+        </div>
+        <div class="row stats mono"><span id="tin-l">00:00.0</span><span id="tlen" class="dim">—</span><span id="tout-l">00:00.0</span></div>
+      </div>
+
+      <div class="opts">
+        <div>
+          <div class="label">Preset</div>
+          <div class="seg" id="preset">
+            <button data-v="av1" class="on" title="SVT-AV1 — smallest file, best quality per MB">AV1 · Quality</button>
+            <button data-v="av1_fast" title="GPU AV1 — near-instant, slightly bigger">AV1 · Fast</button>
+            <button data-v="h264" title="H.264 — plays absolutely everywhere">H.264 · Compatible</button>
+          </div>
+        </div>
+        <div>
+          <div class="label">Fit under size</div>
+          <div class="seg" id="fit">
+            <button data-v="0" class="on">Off</button>
+            <button data-v="10">10 MB</button>
+            <button data-v="25">25 MB</button>
+            <button data-v="50">50 MB</button>
+            <button data-v="custom">Custom</button>
+          </div>
+          <input id="fit-custom" type="number" min="1" step="1" placeholder="MB" class="hidden" />
+        </div>
+      </div>
+      <div class="row end">
+        <button id="back" class="btn pad">Back</button>
+        <button id="go" class="btn primary pad">Export ▸</button>
+      </div>
+    </section>
+
+    <!-- Error -->
+    <section id="v-err" class="view">
+      <div class="label" style="color: var(--magenta)">Export failed</div>
+      <pre id="err" class="err mono"></pre>
+      <div class="row end"><button id="retry" class="btn pad">Options…</button></div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,58 @@
+# Builds the Windows installer and attaches it to the GitHub Release for the tag.
+# Release a new version:  bump the version in package.json, src-tauri/Cargo.toml and
+# src-tauri/tauri.conf.json, commit, then  git tag v1.2.3 && git push origin v1.2.3
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build, e.g. v1.0.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Fetch ffmpeg sidecar
+        shell: pwsh
+        run: ./scripts/fetch-ffmpeg.ps1 -Download
+
+      - name: Build installer
+        run: npm run tauri build
+
+      - name: Attach installer to the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $exe = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $env:TAG --title "NEONCAP $($env:TAG)" --generate-notes
+          }
+          gh release upload $env:TAG $exe.FullName --clobber

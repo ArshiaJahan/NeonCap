@@ -1,0 +1,110 @@
+html, body { width: 100vw; height: 100vh; cursor: crosshair; }
+body.show { cursor: default; }
+
+.shade {
+  position: fixed; inset: 0;
+  background: rgba(2, 6, 10, 0.38);
+}
+body.show .shade { display: none; }
+
+/* Dim everything except the box using a giant box-shadow */
+.box {
+  position: fixed;
+  border: 1.5px solid var(--cyan);
+  outline: 200vmax solid rgba(2, 6, 10, 0.45);
+  box-shadow:
+    0 0 14px var(--cyan-glow),
+    inset 0 0 10px rgba(0, 240, 255, 0.25);
+  cursor: move;
+}
+.box.hidden { display: none; }
+body.has-box .shade { background: transparent; }
+
+.grid-lines {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(0,240,255,.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,240,255,.16) 1px, transparent 1px);
+  background-size: 33.333% 33.333%;
+}
+
+.dims {
+  position: absolute;
+  left: -1px; top: -24px;
+  padding: 2px 6px;
+  font-size: 11px;
+  color: var(--steel-0);
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan-glow);
+  white-space: nowrap;
+}
+
+.h {
+  position: absolute;
+  width: 11px; height: 11px;
+  background: var(--steel-0);
+  border: 2px solid var(--cyan);
+  box-shadow: 0 0 6px var(--cyan);
+}
+.h.nw { left: -6px; top: -6px; cursor: nwse-resize; }
+.h.n  { left: calc(50% - 6px); top: -6px; cursor: ns-resize; }
+.h.ne { right: -6px; top: -6px; cursor: nesw-resize; }
+.h.e  { right: -6px; top: calc(50% - 6px); cursor: ew-resize; }
+.h.se { right: -6px; bottom: -6px; cursor: nwse-resize; }
+.h.s  { left: calc(50% - 6px); bottom: -6px; cursor: ns-resize; }
+.h.sw { left: -6px; bottom: -6px; cursor: nesw-resize; }
+.h.w  { left: -6px; top: calc(50% - 6px); cursor: ew-resize; }
+
+/* Show mode: wireframe frame drawn just OUTSIDE the capture rect, no dimming */
+body.show .box {
+  outline: none;
+  box-shadow: 0 0 12px var(--cyan-glow);
+  border: 2px dashed var(--cyan);
+  margin: -3px 0 0 -3px;
+  padding: 0;
+  cursor: default;
+  background: transparent;
+}
+body.show .h, body.show .grid-lines { display: none; }
+body.show .dims { top: -22px; background: rgba(7,9,12,.85); color: var(--cyan); border: 1px solid var(--cyan); }
+body.show.rec .box { border-color: var(--magenta); border-style: solid; box-shadow: 0 0 14px var(--magenta-glow); animation: recglow 1.6s infinite; }
+body.show.rec .dims { color: var(--magenta); border-color: var(--magenta); }
+body.show.paused .box { border-color: var(--amber); border-style: dashed; box-shadow: 0 0 12px rgba(255,176,32,.6); animation: none; }
+body.show.paused .dims { color: var(--amber); border-color: var(--amber); }
+@keyframes recglow { 50% { box-shadow: 0 0 26px var(--magenta); } }
+
+.hint {
+  position: fixed;
+  left: 50%; top: 28px;
+  transform: translateX(-50%);
+  padding: 9px 18px;
+  font-size: 13px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  display: flex; align-items: center; gap: 14px;
+  z-index: 20;
+}
+.hint .x-btn { height: 26px; padding: 0 12px; font-size: 11px; }
+.hint b { color: var(--magenta); font-weight: 600; }
+body.show .hint { display: none; }
+
+.tools {
+  position: fixed;
+  display: flex; gap: 6px; align-items: center;
+  padding: 6px;
+  z-index: 10;
+}
+.tools.hidden { display: none; }
+.tools .btn { height: 30px; padding: 0 12px; font-size: 11px; }
+body.show .tools { display: none; }
+
+/* Window pick highlight */
+.pick {
+  position: fixed;
+  border: 2px solid var(--cyan);
+  background: rgba(0, 240, 255, 0.08);
+  box-shadow: 0 0 16px var(--cyan-glow), inset 0 0 20px rgba(0,240,255,.15);
+  pointer-events: none;
+}
+.pick .dims { top: 6px; left: 6px; }
