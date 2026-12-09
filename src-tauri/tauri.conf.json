@@ -29,14 +29,19 @@
       "csp": null,
       "assetProtocol": {
         "enable": true,
-        "scope": ["$VIDEO/NEONCAP/**", "$HOME/Videos/NEONCAP/**"]
+        "scope": [
+          "$VIDEO/NEONCAP/**",
+          "$HOME/Videos/NEONCAP/**"
+        ]
       }
-    }
+    },
+    "macOSPrivateApi": true
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
-    "externalBin": ["binaries/ffmpeg"],
+    "targets": [
+      "nsis"
+    ],
     "license": "GPL-3.0-or-later",
     "shortDescription": "Free screen recorder with share-ready AV1 export",
     "icon": [
@@ -45,6 +50,8 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "category": "Video",
+    "copyright": "GPL-3.0-or-later"
   }
 }

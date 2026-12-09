@@ -297,3 +297,19 @@ pub fn raise_topmost(hwnd: isize) {
         );
     }
 }
+
+/// Grab a region (physical px, monitor-relative) as BGRA.
+pub fn capture_region_bgra(m: &Monitor, x: i32, y: i32, w: i32, h: i32) -> Result<(u32, u32, Vec<u8>), String> {
+    let xm = xcap::Monitor::all()
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .find(|x| x.name().map(|n| n.eq_ignore_ascii_case(&m.device)).unwrap_or(false))
+        .ok_or("display not found")?;
+    let img = xm.capture_region(x as u32, y as u32, w as u32, h as u32).map_err(|e| e.to_string())?;
+    let (iw, ih) = (img.width(), img.height());
+    let mut bgra = img.into_raw();
+    for px in bgra.chunks_exact_mut(4) {
+        px.swap(0, 2);
+    }
+    Ok((iw, ih, bgra))
+}

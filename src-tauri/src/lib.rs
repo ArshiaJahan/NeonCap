@@ -5,8 +5,7 @@ mod audio;
 mod capture;
 mod export;
 mod paths;
-#[cfg(windows)]
-mod win;
+mod platform;
 
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
@@ -158,10 +157,14 @@ fn exclude(w: &WebviewWindow) {
     let hidden = st().lock().ghost && std::env::var_os("NEONCAP_SHOW_IN_CAPTURE").is_none();
     #[cfg(windows)]
     if let Ok(h) = w.hwnd() {
-        win::set_capture_hidden(h.0 as isize, hidden);
+        platform::set_capture_hidden(h.0 as isize, hidden);
     }
-    #[cfg(not(windows))]
-    let _ = (w, hidden);
+    #[cfg(target_os = "macos")]
+    if let Ok(ns) = w.ns_window() {
+        // AppKit calls must happen on the main thread.
+        let ns = ns as isize;
+        let _ = w.run_on_main_thread(move || platform::set_capture_hidden(ns, hidden));
+    }
 }
 
 #[tauri::command(async)]
@@ -185,8 +188,8 @@ fn set_ghost(app: AppHandle, on: bool) {
     toast(&app, msg, false);
 }
 
-fn monitors() -> Vec<win::Monitor> {
-    win::monitors()
+fn monitors() -> Vec<platform::Monitor> {
+    platform::monitors()
 }
 
 /// Place the sidebar against the left/right edge of the monitor it is on.
@@ -227,7 +230,7 @@ fn close_overlays(app: &AppHandle, keep: Option<&str>) {
     }
 }
 
-fn open_overlay(app: &AppHandle, m: &win::Monitor, mode: &str, rect: Option<(i32, i32, i32, i32)>) -> tauri::Result<WebviewWindow> {
+fn open_overlay(app: &AppHandle, m: &platform::Monitor, mode: &str, rect: Option<(i32, i32, i32, i32)>) -> tauri::Result<WebviewWindow> {
     let label = format!("overlay-{}", m.index);
     if let Some(w) = app.get_webview_window(&label) {
         let _ = w.destroy();
@@ -298,7 +301,7 @@ fn show_target_frame(app: &AppHandle) {
 // ───────────────────────── commands ─────────────────────────
 
 #[tauri::command(async)]
-fn get_state(app: AppHandle) -> UiState {
+fn get_state(_app: AppHandle) -> UiState {
     st().lock().ui()
 }
 
@@ -367,19 +370,23 @@ fn begin_select(app: AppHandle, mode: String) -> Result<(), String> {
 
 /// Keep the sidebar above full-screen overlays so its buttons stay clickable.
 fn raise_sidebar(app: &AppHandle) {
-    #[cfg(windows)]
     if let Some(w) = app.get_webview_window("main") {
+        #[cfg(windows)]
         if let Ok(h) = w.hwnd() {
-            win::raise_topmost(h.0 as isize);
+            platform::raise_topmost(h.0 as isize);
+        }
+        #[cfg(not(windows))]
+        {
+            // Re-asserting always-on-top re-orders the window above later topmost windows.
+            let _ = w.set_always_on_top(false);
+            let _ = w.set_always_on_top(true);
         }
     }
-    #[cfg(not(windows))]
-    let _ = app;
 }
 
 #[tauri::command(async)]
-fn list_windows() -> Vec<win::WinInfo> {
-    win::windows()
+fn list_windows() -> Vec<platform::WinInfo> {
+    platform::windows()
 }
 
 #[tauri::command(async)]
@@ -428,7 +435,12 @@ fn start_recording(app: AppHandle) -> Result<(), String> {
         let res = capture::Recorder::start(&target, &opts);
         let mut s = st().lock();
         match res {
-            Ok(rec) => {
+            Ok(mut rec) => {
+                let warnings = std::mem::take(&mut rec.warnings);
+                if !warnings.is_empty() {
+                    let a3 = app2.clone();
+                    std::thread::spawn(move || toast(&a3, warnings.join(" · "), true));
+                }
                 s.recorder = Some(rec);
                 s.phase = Phase::Recording;
                 s.run_started = Some(Instant::now());
@@ -448,11 +460,11 @@ fn start_recording(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-fn refresh_window_target(app: &AppHandle, t: Target) -> Target {
+fn refresh_window_target(_app: &AppHandle, t: Target) -> Target {
     if t.kind != "window" || t.hwnd == 0 {
         return t;
     }
-    let Some((x, y, w, h)) = win::window_rect(t.hwnd) else { return t };
+    let Some((x, y, w, h)) = platform::window_rect(t.hwnd) else { return t };
     let Some(m) = monitors().into_iter().find(|m| m.index == t.monitor) else { return t };
     let x0 = (x - m.x).max(0);
     let y0 = (y - m.y).max(0);
@@ -577,9 +589,9 @@ fn reveal_file(path: String) {
     {
         let _ = std::process::Command::new("explorer").arg(format!("/select,{path}")).spawn();
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
     {
-        let _ = open_path(&std::path::Path::new(&path).parent().unwrap_or(std::path::Path::new(".")).to_string_lossy());
+        let _ = std::process::Command::new("open").args(["-R", &path]).spawn();
     }
 }
 
@@ -601,7 +613,7 @@ fn open_file(path: String) {
 
 #[tauri::command(async)]
 fn copy_file(path: String) -> Result<(), String> {
-    win::copy_file_to_clipboard(&path)
+    platform::copy_file_to_clipboard(&path)
 }
 
 fn open_export_window(app: &AppHandle) {
@@ -639,7 +651,7 @@ fn close_export(app: AppHandle) {
 }
 
 #[tauri::command(async)]
-fn get_export_state(app: AppHandle) -> export::ExportState {
+fn get_export_state(_app: AppHandle) -> export::ExportState {
     let s = st().lock();
     let mut e = s.export.clone();
     e.has_source = s.last_master.is_some();
@@ -705,13 +717,9 @@ fn hotkeys(app: &AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    #[cfg(windows)]
-    win::dpi_aware();
+    platform::dpi_aware();
     let saved = load_settings();
-    #[cfg(windows)]
-    let remote = win::remote_viewer();
-    #[cfg(not(windows))]
-    let remote: Option<String> = None;
+    let remote = platform::remote_viewer();
     // Hiding from capture also hides NEONCAP from remote viewers (Parsec, RDP, …):
     // unless the user chose otherwise, stay visible when someone may be viewing remotely.
     let ghost = saved.ghost.unwrap_or(remote.is_none());
@@ -841,8 +849,8 @@ pub fn run() {
 /// Headless engine check: `neoncap --selftest` records ~2 s, pauses, records ~2 s more,
 /// stops and prints the master file info. Exercises capture, audio, segments and stitching.
 pub fn selftest() {
-    win::dpi_aware();
-    let mons = win::monitors();
+    platform::dpi_aware();
+    let mons = platform::monitors();
     println!("monitors: {mons:#?}");
     let m = mons.iter().find(|m| m.primary).or(mons.first()).expect("no monitor");
     let full = std::env::var_os("NEONCAP_SELFTEST_FULL").is_some();

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center"><b>Free, open-source screen recorder that makes small files you can share without losing quality.</b><br/>
-Windows today. Linux and macOS next.</p>
+Windows and macOS (Apple Silicon). Linux next.</p>
 
 <p align="center"><img src="art/splash.png" alt="" width="820" /></p>
 
@@ -11,7 +11,11 @@ Windows today. Linux and macOS next.</p>
 
 ## Quick start
 
-1. **Download** the installer from [Releases](../../releases/latest) (`NEONCAP_<version>_x64-setup.exe`) and run it. NEONCAP appears as a glowing sidebar on the right edge of your screen.
+1. **Download** from [Releases](../../releases/latest):
+   - **Windows:** run `NEONCAP_<version>_x64-setup.exe`.
+   - **macOS:** open `NEONCAP_<version>_aarch64.dmg` and drag NEONCAP to Applications. Then follow the [macOS setup](#macos-setup) steps below.
+
+   NEONCAP appears as a glowing sidebar on the right edge of your screen.
 2. **Pick what to record.** Press **AREA** and draw a box, **WIN** and click a window, or **SCRN** for a whole display.
 3. **Choose audio** with **SYS** (what you hear) and/or **MIC** (your voice).
 4. **Press the magenta button** to record. Press it again (or **STOP**) when you're done.
@@ -65,6 +69,14 @@ When you stop recording, NEONCAP turns its near-lossless master into a small MP4
     - **H.264 · Compatible** (plays everywhere, including WhatsApp, X and older iPhones and Macs).
   - **FIT UNDER SIZE:** 10 MB (Discord), 25 MB (email), 50 MB or a custom size.
 
+### macOS setup
+
+1. **FFmpeg:** install it once with [Homebrew](https://brew.sh) by running `brew install ffmpeg`. NEONCAP finds it automatically.
+2. **Permissions:** on first record, allow NEONCAP under System Settings › Privacy & Security › **Screen Recording** and **Microphone**, then restart NEONCAP.
+3. **System audio (optional):** macOS has no built-in way to record what you hear. Install the free BlackHole driver with `brew install blackhole-2ch`. Then, in **Audio MIDI Setup**, create a *Multi-Output Device* that combines your speakers and BlackHole, and set it as your sound output. NEONCAP records BlackHole when **SYS** is on.
+4. **Hotkeys:** <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> / <kbd>P</kbd> / <kbd>S</kbd>, the same as on Windows.
+5. **AV1 · Fast:** Macs have no hardware AV1 encoder, so this preset uses a fast SVT-AV1 setting.
+
 ---
 
 ## Why the files are small
@@ -76,8 +88,10 @@ NEONCAP records a near-lossless HEVC master on your GPU, then re-encodes it with
 | Stage | Technology |
 |---|---|
 | UI | Tauri v2 (Rust + HTML/CSS) |
-| Video capture | FFmpeg `ddagrab` (Desktop Duplication). The encoder is chosen automatically: NVENC zero-copy, then NVENC, Intel QSV, AMD AMF, and finally x264 |
-| Audio capture | WASAPI loopback (system audio) and microphone, timestamped against the system clock (A/V offset measured at about 9 ms) |
+| Video capture (Windows) | FFmpeg `ddagrab` (Desktop Duplication). The encoder is chosen automatically: NVENC zero-copy, then NVENC, Intel QSV, AMD AMF, and finally x264 |
+| Video capture (macOS) | FFmpeg `avfoundation` screen capture → VideoToolbox HEVC (x264 fallback) |
+| Audio capture (Windows) | WASAPI loopback (system audio) and microphone, timestamped against the system clock (A/V offset measured at about 9 ms) |
+| Audio capture (macOS) | The microphone shares the video's capture clock; system audio comes through the BlackHole loopback driver |
 | Master | Near-lossless HEVC in MKV, so a crash doesn't lose the recording. System audio and microphone are kept as separate FLAC tracks |
 | Export | SVT-AV1, NVENC AV1 or x264, with AAC, in an MP4 with `+faststart` |
 
@@ -99,12 +113,11 @@ Developer helpers:
 Settings are saved to `%APPDATA%\NEONCAP\settings.json`.
 
 ### Releasing a new version
-1. Bump `version` in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`.
-2. Commit, then run `git tag vX.Y.Z` and `git push origin vX.Y.Z`.
-3. The **Release** GitHub Action builds the installer and attaches it to the release for that tag.
+Push a `vX.Y.Z` tag. The **Release** GitHub Action builds the Windows `.exe` and the macOS `.dmg` and attaches both to the release. Version bumps and macOS signing setup are covered in [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Roadmap
-- Linux (PipeWire portal capture) and macOS (ScreenCaptureKit)
+- Linux (PipeWire portal capture)
+- Native macOS system audio via ScreenCaptureKit (no BlackHole needed)
 - Window capture that follows a window while it moves or is covered (Windows Graphics Capture)
 - Separate volume sliders for the microphone and system audio
 - A smaller custom FFmpeg build for the installer

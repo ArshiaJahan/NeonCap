@@ -93,6 +93,7 @@ fn audio_args(kbps: u32) -> Vec<String> {
 fn fit_margin(preset: &str) -> f64 {
     match preset {
         "h264" => 0.97,
+        "av1_fast" if cfg!(target_os = "macos") => 0.95,
         "av1_fast" => 0.92,
         _ => 0.95,
     }
@@ -109,7 +110,20 @@ fn video_args(preset: &str, fps: u32, dur: f64, kbps: Option<u32>, pass: Option<
             a.extend(["-pass".into(), p.to_string(), "-passlogfile".into(), log.to_string_lossy().into_owned()]);
         }
     };
+    // macOS has no hardware AV1 encoder: "AV1 · Fast" = SVT-AV1 at a fast preset.
+    let preset = if cfg!(target_os = "macos") && preset == "av1_fast" { "av1_svt_fast" } else { preset };
     match preset {
+        "av1_svt_fast" => {
+            a.extend(s(&["-c:v", "libsvtav1", "-preset", "10", "-pix_fmt", "yuv420p"]));
+            match kbps {
+                Some(k) => {
+                    a.extend(["-b:v".into(), format!("{k}k")]);
+                    pass_args(&mut a);
+                }
+                None => a.extend(s(&["-crf", "36"])),
+            }
+            a.extend(s(&["-svtav1-params", "tune=0:scm=1:film-grain=0"]));
+        }
         "av1_fast" => {
             a.extend(s(&["-pix_fmt", "yuv420p", "-c:v", "av1_nvenc", "-preset", "p7", "-tune", "hq", "-multipass", "fullres",
                 "-rc-lookahead", "32", "-spatial-aq", "1", "-temporal-aq", "1", "-rc", "vbr"]));
@@ -263,7 +277,7 @@ fn run(
         a_kbps = if !has_audio { 0 } else if total_kbps - 128.0 < 1000.0 { 96 } else { 128 };
         ((total_kbps - a_kbps as f64).max(60.0)) as u32
     });
-    let two_pass = fit_kbps.is_some() && o.preset != "av1_fast";
+    let two_pass = fit_kbps.is_some() && (o.preset != "av1_fast" || cfg!(target_os = "macos"));
     let log = std::env::temp_dir().join(format!("neoncap_2pass_{}", std::process::id()));
 
     let mut attempt_kbps = fit_kbps;
@@ -282,7 +296,7 @@ fn run(
             args.extend(maps.clone());
             args.extend(video_args(&o.preset, m.fps, dur, attempt_kbps, pass.map(|p| (p, log.as_path()))));
             if *pass == Some(1) {
-                args.extend(["-an".into(), "-f".into(), "null".into(), "NUL".into()]);
+                args.extend(["-an".into(), "-f".into(), "null".into(), (if cfg!(windows) { "NUL" } else { "/dev/null" }).into()]);
             } else {
                 if has_audio {
                     args.extend(audio_args(a_kbps));

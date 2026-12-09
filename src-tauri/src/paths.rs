@@ -43,6 +43,13 @@ pub fn ffmpeg() -> PathBuf {
             }
         }
     }
+    // GUI apps on macOS don't inherit the shell PATH: look in Homebrew's prefixes explicitly.
+    #[cfg(target_os = "macos")]
+    for cand in ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/opt/local/bin/ffmpeg"] {
+        if std::path::Path::new(cand).is_file() {
+            return PathBuf::from(cand);
+        }
+    }
     PathBuf::from(if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" })
 }
 
