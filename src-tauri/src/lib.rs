@@ -811,6 +811,21 @@ pub fn run() {
                         h4.exit(0);
                     });
                 }
+                Ok("export-folder") => {
+                    // Click the export panel's Folder button through the real webview/IPC path.
+                    let h4 = h.clone();
+                    std::thread::spawn(move || {
+                        std::thread::sleep(Duration::from_secs(2));
+                        open_export_window(&h4);
+                        std::thread::sleep(Duration::from_secs(2));
+                        if let Some(w) = h4.get_webview_window("export") {
+                            let _ = w.eval("document.getElementById('open-folder').click()");
+                        }
+                        std::thread::sleep(Duration::from_secs(3));
+                        println!("EXPORT-FOLDER-TEST clicked");
+                        h4.exit(0);
+                    });
+                }
                 Ok(_) => demo(h.clone()),
                 Err(_) => {}
             }

@@ -47,7 +47,7 @@ Windows and macOS (Apple Silicon). Linux next.</p>
 ### Picking the capture area
 
 <p align="center"><img src="docs/img/quickstart-area.png" alt="Region selector over a desktop with several windows open" width="900" /></p>
-<p align="center"><sub>The desktop shown is a mock-up generated with Codex.</sub></p>
+<p align="center"><sub>The desktop and app windows shown are a mock-up generated with Codex.</sub></p>
 
 - **Drag** anywhere to draw the box, then drag its edges, corners or middle to adjust it.
 - Snap to **720p / 1080p / 1:1 / 9:16** with the dropdown, then press **LOCK** or <kbd>Enter</kbd>.
@@ -61,7 +61,8 @@ Windows and macOS (Apple Silicon). Linux next.</p>
 When you stop recording, NEONCAP turns its near-lossless master into a small MP4 and shows:
 
 - **COPY FILE** puts the file on the clipboard, ready to paste into a chat or email.
-- **SHOW IN FOLDER** and **PLAY**.
+- **SHOW IN FOLDER** (opens Explorer or Finder with the file selected) and **PLAY**.
+- **FOLDER** (top right, always visible) opens your recordings folder at any time, even while an export is running.
 - **RE-EXPORT…** opens the options:
   - **TRIM** the start and end with the magenta handles.
   - **PRESET:**

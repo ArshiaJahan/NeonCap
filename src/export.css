@@ -12,6 +12,17 @@ body { width: 100vw; height: 100vh; }
 }
 .x { background: none; border: none; color: var(--text-dim); font-size: 14px; cursor: pointer; }
 .x:hover { color: var(--magenta); }
+.head-btns { display: flex; align-items: center; gap: 10px; }
+.hbtn {
+  display: flex; align-items: center; gap: 6px;
+  height: 26px; padding: 0 10px;
+  background: var(--steel-0); color: var(--cyan);
+  border: 1px solid var(--steel-4); border-radius: 4px;
+  font-family: var(--font-ui); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  cursor: pointer;
+}
+.hbtn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linejoin: round; }
+.hbtn:hover { border-color: var(--cyan); color: #fff; box-shadow: 0 0 8px var(--cyan-glow); }
 
 .view { display: none; flex-direction: column; gap: 10px; flex: 1; }
 .view.on { display: flex; }

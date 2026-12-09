@@ -102,6 +102,7 @@ $("fit-custom").oninput = (e) => (opts.target_mb = Number(e.target.value) || 0);
 // ---------- actions ----------
 const act = (cmd, args) => invoke(cmd, args).catch((e) => { show("err"); $("err").textContent = String(e); });
 $("close").onclick = () => invoke("close_export");
+$("open-folder").onclick = () => act("open_folder");
 $("cancel").onclick = () => act("cancel_export");
 $("copy").onclick = async () => {
   await act("copy_file", { path: ex.out_path });
