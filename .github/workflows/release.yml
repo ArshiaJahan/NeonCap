@@ -90,7 +90,7 @@ jobs:
   macos:
     needs: prepare
     timeout-minutes: 60
-    runs-on: macos-14 # Apple Silicon (arm64); pinned: macos-latest queues were dropped for capacity
+    runs-on: macos-15 # Apple Silicon (arm64)
     steps:
       - uses: actions/checkout@v4
         with:
