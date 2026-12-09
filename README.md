@@ -46,7 +46,8 @@ Windows and macOS (Apple Silicon). Linux next.</p>
 
 ### Picking the capture area
 
-<p align="center"><img src="docs/img/quickstart-area.png" alt="Region selector" width="900" /></p>
+<p align="center"><img src="docs/img/quickstart-area.png" alt="Region selector over a desktop with several windows open" width="900" /></p>
+<p align="center"><sub>The desktop shown is a mock-up generated with Codex.</sub></p>
 
 - **Drag** anywhere to draw the box, then drag its edges, corners or middle to adjust it.
 - Snap to **720p / 1080p / 1:1 / 9:16** with the dropdown, then press **LOCK** or <kbd>Enter</kbd>.
