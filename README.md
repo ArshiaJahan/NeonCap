@@ -15,7 +15,7 @@ Windows and macOS (Apple Silicon). Linux next.</p>
    - **Windows:** run `NEONCAP_<version>_x64-setup.exe`.
    - **macOS:** open `NEONCAP_<version>_aarch64.dmg` and drag NEONCAP to Applications. Then follow the [macOS setup](#macos-setup) steps below.
 
-   NEONCAP appears as a glowing sidebar on the right edge of your screen.
+   NEONCAP appears as a glowing sidebar in the bottom-right corner, right above the taskbar. Drag it to the left edge if you prefer it there.
 2. **Pick what to record.** Press **AREA** and draw a box, **WIN** and click a window, or **SCRN** for a whole display.
 3. **Choose audio** with **SYS** (what you hear) and/or **MIC** (your voice).
 4. **Press the magenta button** to record. Press it again (or **STOP**) when you're done.
@@ -80,6 +80,17 @@ When you stop recording, NEONCAP turns its near-lossless master into a small MP4
 5. **AV1 · Fast:** Macs have no hardware AV1 encoder, so this preset uses a fast SVT-AV1 setting.
 
 ---
+
+## Works with the other Neon apps
+
+The NeonTools apps can see each other's windows and arrange themselves so they never overlap. Nothing needs setting up.
+
+- **NEONREMEMBER** and **NEONCAP** sit in the **bottom-right corner, right above the taskbar**, stacked on top of each other. Whichever you opened first sits at the bottom. Close one and the others slide down. If the screen is too short for both, the newer one gets a little shorter, or moves into a second column.
+- **NEONCLIPBOARD** docks to its edge right beside that corner stack.
+- **Big windows** (NEONTASKS, NEONWORKSPACE, NEONDISK) keep out of the space those panels use. The maximize button fills only the free area, and a window that had to shrink grows back when a panel closes. Drop one next to another Neon window and it snaps alongside.
+- If you have Windows' **Text size** setting enlarged, the narrow panels zoom their contents to fit instead of cutting text off.
+
+<p align="center"><img src="docs/img/neon-docking.png" alt="Neon apps docked together: corner stack, clipboard beside it, big window making room" width="980" /></p>
 
 ## Why the files are small
 

@@ -131,3 +131,36 @@ listen("toast", (e) => toast(e.payload.msg, e.payload.err));
 
 render(await call("get_state"));
 requestAnimationFrame(tick);
+
+
+// ───────────── fit to width ─────────────
+// Windows' "Text size" setting (Accessibility) enlarges text in the webview but not the sidebar
+// itself, so labels used to spill past the edge. Measure that text scale and zoom the contents just
+// enough that everything fits the sidebar's width and height (no zoom when it already fits).
+const DESIGN_W = 112;
+function textScale() {
+  const p = document.createElement("span");
+  p.style.cssText = "position:absolute;visibility:hidden;font-size:100px;line-height:1;white-space:nowrap";
+  p.textContent = "M";
+  document.body.appendChild(p);
+  const s = p.getBoundingClientRect().height / 100;
+  p.remove();
+  return Math.max(1, s);
+}
+function fitSidebar() {
+  const bar = document.getElementById("bar"), fit = document.getElementById("fit");
+  if (!bar || !fit || bar.offsetParent === null && getComputedStyle(bar).display === "none") return;
+  let z = Math.min(1, innerWidth / DESIGN_W / textScale());
+  fit.style.zoom = z;
+  // then make sure it fits the height too
+  for (let i = 0; i < 3; i++) {
+    const room = bar.clientHeight - 18, need = fit.getBoundingClientRect().height;
+    if (need <= room || need <= 0) break;
+    z = z * room / need;
+    fit.style.zoom = z;
+  }
+}
+window.addEventListener("resize", fitSidebar);
+new MutationObserver(fitSidebar).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+fitSidebar();
+setTimeout(fitSidebar, 300);

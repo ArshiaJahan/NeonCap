@@ -3,11 +3,12 @@ body { width: 100vw; height: 100vh; }
 .bar {
   position: absolute;
   inset: 8px;
-  display: flex;
-  flex-direction: column;
   padding: 8px 8px 10px;
-  gap: 5px;
+  overflow: hidden;
 }
+/* everything inside the sidebar; zoomed down by sidebar.js when Windows' text size is enlarged */
+.fit { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.fit .label, .fit .brand, .fit .timer, .fit .status { white-space: nowrap; }
 body.collapsed .bar { display: none; }
 
 .head {

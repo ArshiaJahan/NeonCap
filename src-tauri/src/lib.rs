@@ -4,6 +4,7 @@
 mod audio;
 mod capture;
 mod export;
+mod neondock;
 mod paths;
 mod platform;
 
@@ -19,7 +20,7 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 
 pub use capture::Target;
 
-const SIDEBAR_W: f64 = 112.0;
+const SIDEBAR_W: f64 = 124.0;
 const SIDEBAR_H: f64 = 640.0;
 const STRIP_W: f64 = 30.0;
 const STRIP_H: f64 = 150.0;
@@ -211,8 +212,21 @@ fn dock_sidebar(app: &AppHandle) {
     let (lw, lh) = if collapsed { (STRIP_W, STRIP_H) } else { (SIDEBAR_W, SIDEBAR_H) };
     let pw = (lw * m.scale).round() as i32;
     let ph = ((lh * m.scale).round() as i32).min(wh);
-    let x = if right { wx + ww - pw } else { wx };
-    let y = wy + (wh - ph) / 2;
+    // NeonDock: on the right, sit in the bottom-right corner just above the taskbar, stacked with
+    // the other Neon corner panels (e.g. NEONREMEMBER's clock), whichever opened first at the bottom.
+    // On the left: centred on the edge, inside any Neon panels already there.
+    let mon = [m.x, m.y, m.w, m.h];
+    let work = [wx, wy, ww, wh];
+    let (x, y, ph) = if right {
+        neondock::set_mode(neondock::Kind::Edge, Some(neondock::Edge::Corner), false);
+        // the sidebar may get shorter to stay stacked with the others (its contents zoom to fit)
+        let min_h = if collapsed { ph } else { (420.0 * m.scale) as i32 };
+        let [x, y, h] = neondock::corner_slot(mon, work, pw, ph, min_h);
+        (x, y, h)
+    } else {
+        neondock::set_mode(neondock::Kind::Edge, Some(neondock::Edge::Left), false);
+        (wx + neondock::offset(neondock::Edge::Left, mon, work), wy + (wh - ph) / 2, ph)
+    };
     // Only touch the window if something changed (set_position fires Moved → snap loop)
     if w.outer_size().ok() != Some(PhysicalSize::new(pw as u32, ph as u32)) {
         let _ = w.set_size(PhysicalSize::new(pw as u32, ph as u32));
@@ -680,6 +694,7 @@ fn quit_app(app: AppHandle) {
         let _ = r.stop();
     }
     export::cancel(&app);
+    neondock::shutdown();
     app.exit(0);
 }
 
@@ -757,6 +772,8 @@ pub fn run() {
             let h = app.handle().clone();
             if let Some(w) = app.get_webview_window("main") {
                 exclude(&w);
+                let side = if st().lock().dock_right { neondock::Edge::Corner } else { neondock::Edge::Left };
+                neondock::start(&h, "neoncap", "main", neondock::Kind::Edge, Some(side), Some(dock_sidebar));
                 dock_sidebar(&h);
                 let _ = w.show();
                 // Snap back to the nearest edge shortly after the user stops dragging.
