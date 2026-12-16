@@ -200,11 +200,14 @@ fn dock_sidebar(app: &AppHandle) {
         let s = st().lock();
         (s.collapsed, s.dock_right)
     };
+    // the monitor under the window's centre; the main monitor if it's off every screen
     let pos = w.outer_position().unwrap_or_default();
+    let size = w.outer_size().unwrap_or_default();
+    let (cx, cy) = (pos.x + size.width as i32 / 2, pos.y + size.height as i32 / 2);
     let mons = monitors();
     let mon = mons
         .iter()
-        .find(|m| pos.x + 20 >= m.x && pos.x + 20 < m.x + m.w && pos.y + 20 >= m.y && pos.y + 20 < m.y + m.h)
+        .find(|m| cx >= m.x && cx < m.x + m.w && cy >= m.y && cy < m.y + m.h)
         .or_else(|| mons.iter().find(|m| m.primary))
         .or(mons.first());
     let Some(m) = mon else { return };
@@ -227,12 +230,17 @@ fn dock_sidebar(app: &AppHandle) {
         neondock::set_mode(neondock::Kind::Edge, Some(neondock::Edge::Left), false);
         (wx + neondock::offset(neondock::Edge::Left, mon, work), wy + (wh - ph) / 2, ph)
     };
-    // Only touch the window if something changed (set_position fires Moved → snap loop)
-    if w.outer_size().ok() != Some(PhysicalSize::new(pw as u32, ph as u32)) {
-        let _ = w.set_size(PhysicalSize::new(pw as u32, ph as u32));
-    }
-    if w.outer_position().ok() != Some(PhysicalPosition::new(x, y)) {
-        let _ = w.set_position(PhysicalPosition::new(x, y));
+    // Only touches the window if something changed (set_position fires Moved → snap loop), and
+    // always keeps it fully inside the work area.
+    neondock::put(&w, [x, y, pw, ph], work);
+}
+
+/// Live command from NEONTOOLS' Arrange tab: `{"dock_right": bool}`.
+fn dock_command(app: &AppHandle, set: &serde_json::Value) {
+    if let Some(right) = set["dock_right"].as_bool() {
+        st().lock().dock_right = right;
+        save_settings();
+        emit_state(app);
     }
 }
 
@@ -345,7 +353,8 @@ fn snap_sidebar(app: AppHandle) {
     let pos = w.outer_position().unwrap_or_default();
     let size = w.outer_size().unwrap_or_default();
     let cx = pos.x + size.width as i32 / 2;
-    if let Some(m) = monitors().into_iter().find(|m| cx >= m.x && cx < m.x + m.w) {
+    let cy = pos.y + size.height as i32 / 2;
+    if let Some(m) = monitors().into_iter().find(|m| cx >= m.x && cx < m.x + m.w && cy >= m.y && cy < m.y + m.h) {
         st().lock().dock_right = cx > m.x + m.w / 2;
         save_settings();
     }
@@ -774,6 +783,7 @@ pub fn run() {
                 exclude(&w);
                 let side = if st().lock().dock_right { neondock::Edge::Corner } else { neondock::Edge::Left };
                 neondock::start(&h, "neoncap", "main", neondock::Kind::Edge, Some(side), Some(dock_sidebar));
+                neondock::on_command(dock_command);
                 dock_sidebar(&h);
                 let _ = w.show();
                 // Snap back to the nearest edge shortly after the user stops dragging.
