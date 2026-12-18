@@ -152,6 +152,11 @@ fn args(enc: Enc, p: &Plan, out: &Path, frames: Option<u32>) -> Vec<String> {
     a
 }
 
+/// How long one encoder probe may run before we give up on it. Three frames of a 256×256
+/// capture is a fraction of a second's work, so anything approaching this means no frames
+/// are coming at all.
+const PROBE_TIMEOUT: Duration = Duration::from_secs(8);
+
 fn probe_encoder(screen: u32, t: &Target) -> Result<Enc, String> {
     if let Some(e) = *enc_cache().lock() {
         return Ok(e);
@@ -161,19 +166,55 @@ fn probe_encoder(screen: u32, t: &Target) -> Result<Enc, String> {
     let plan = Plan { screen, mic: None, sys: None, t: &pt, fps: 30 };
     let mut last_err = String::new();
     for enc in ENC_ORDER {
-        let out = cmd(paths::ffmpeg())
+        let mut child = cmd(paths::ffmpeg())
             .args(args(enc, &plan, &tmp, Some(3)))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
-            .output()
+            .spawn()
             .map_err(|_| ffmpeg_missing())?;
-        if out.status.success() && tmp.metadata().map(|m| m.len() > 0).unwrap_or(false) {
+        // Drain stderr on its own thread: a pipe that fills up would block ffmpeg itself.
+        let errbuf = Arc::new(Mutex::new(String::new()));
+        let drain = child.stderr.take().map(|mut es| {
+            let buf = errbuf.clone();
+            std::thread::spawn(move || {
+                use std::io::Read;
+                let mut s = String::new();
+                let _ = es.read_to_string(&mut s);
+                *buf.lock() = s;
+            })
+        });
+        // Without Screen Recording permission avfoundation delivers no frames AND never exits,
+        // so waiting on the child (as `.output()` does) would hang this thread for good and
+        // leak the ffmpeg process. Wait against a deadline and kill it instead.
+        let deadline = Instant::now() + PROBE_TIMEOUT;
+        let status = loop {
+            match child.try_wait() {
+                Ok(Some(st)) => break Some(st),
+                Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(50)),
+                _ => break None,
+            }
+        };
+        let Some(st) = status else {
+            let _ = child.kill();
+            let _ = child.wait();
+            if let Some(h) = drain {
+                let _ = h.join();
+            }
+            let _ = std::fs::remove_file(&tmp);
+            // A timeout is the permission, not the encoder, so the other encoders would only
+            // stall the same way: report it now rather than after three more timeouts.
+            return Err(format!("screen capture timed out: macOS sent no frames in {}s.\n{PERMISSION_HINT}", PROBE_TIMEOUT.as_secs()));
+        };
+        if let Some(h) = drain {
+            let _ = h.join();
+        }
+        if st.success() && tmp.metadata().map(|m| m.len() > 0).unwrap_or(false) {
             let _ = std::fs::remove_file(&tmp);
             *enc_cache().lock() = Some(enc);
             return Ok(enc);
         }
-        last_err = tail(&String::from_utf8_lossy(&out.stderr), 3);
+        last_err = tail(errbuf.lock().as_str(), 3);
     }
     let _ = std::fs::remove_file(&tmp);
     Err(format!("screen capture failed: {last_err}\n{PERMISSION_HINT}"))
@@ -186,7 +227,11 @@ pub fn warm_up() {
             if let Some(m) = platform::monitors().into_iter().find(|m| m.primary) {
                 if let Some(screen) = d.screen(m.index) {
                     let t = Target { kind: "screen".into(), monitor: m.index, x: 0, y: 0, w: 256, h: 256, label: String::new(), hwnd: 0 };
-                    let _ = probe_encoder(screen, &t);
+                    // The sidebar shows this hint when recording is actually attempted; log it
+                    // here too so a missing permission is visible without having to hit Record.
+                    if let Err(e) = probe_encoder(screen, &t) {
+                        eprintln!("NEONCAP warm-up: {e}");
+                    }
                 }
             }
         }
