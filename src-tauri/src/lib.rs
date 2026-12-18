@@ -253,10 +253,16 @@ fn close_overlays(app: &AppHandle, keep: Option<&str>) {
 }
 
 fn open_overlay(app: &AppHandle, m: &platform::Monitor, mode: &str, rect: Option<(i32, i32, i32, i32)>) -> tauri::Result<WebviewWindow> {
-    let label = format!("overlay-{}", m.index);
-    if let Some(w) = app.get_webview_window(&label) {
-        let _ = w.destroy();
+    // A fresh label every time: closing the previous overlay finishes asynchronously, and reusing
+    // its label meant the new one (e.g. the frame shown after locking an area) failed to open.
+    static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let prefix = format!("overlay-{}-", m.index);
+    for (l, w) in app.webview_windows() {
+        if l.starts_with(&prefix) {
+            let _ = w.destroy();
+        }
     }
+    let label = format!("{prefix}{}", SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
     let mut url = format!(
         "overlay.html?mon={}&mode={}&scale={}&mx={}&my={}&mw={}&mh={}&mname={}",
         m.index,
@@ -314,7 +320,9 @@ fn show_target_frame(app: &AppHandle) {
     close_overlays(app, None);
     if let Some(t) = t {
         if let Some(m) = monitors().into_iter().find(|m| m.index == t.monitor) {
-            let _ = open_overlay(app, &m, "show", Some((t.x, t.y, t.w, t.h)));
+            if let Err(e) = open_overlay(app, &m, "show", Some((t.x, t.y, t.w, t.h))) {
+                eprintln!("frame overlay failed: {e}");
+            }
         }
     }
     raise_sidebar(app);

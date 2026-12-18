@@ -60,7 +60,7 @@ body.show .box {
   outline: none;
   box-shadow: 0 0 12px var(--cyan-glow);
   border: 2px dashed var(--cyan);
-  margin: -3px 0 0 -3px;
+  margin: 0;
   padding: 0;
   cursor: default;
   background: transparent;

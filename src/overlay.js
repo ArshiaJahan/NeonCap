@@ -6,11 +6,30 @@ const { listen } = window.__TAURI__.event;
 const q = new URLSearchParams(location.search);
 const MON = Number(q.get("mon"));
 const MODE = q.get("mode"); // region | window | screen | show
-const SCALE = Number(q.get("scale")) || window.devicePixelRatio || 1;
 const MON_X = Number(q.get("mx")) || 0; // monitor origin (physical, virtual-desktop coords)
 const MON_Y = Number(q.get("my")) || 0;
-const MON_W = Number(q.get("mw")) || Math.round(innerWidth * SCALE);
-const MON_H = Number(q.get("mh")) || Math.round(innerHeight * SCALE);
+const MON_W = Number(q.get("mw")) || Math.round(innerWidth * (window.devicePixelRatio || 1));
+const MON_H = Number(q.get("mh")) || Math.round(innerHeight * (window.devicePixelRatio || 1));
+// Physical px per CSS px, measured from this overlay itself: it covers exactly the monitor
+// (MON_W x MON_H physical). Never assume it equals the display scale: Windows' Text size
+// setting also zooms the page (at 140% text, 1 CSS px = 1.4 physical px on a 100% display),
+// which used to shift and stretch the frame away from what got recorded.
+let SX = MON_W / innerWidth, SY = MON_H / innerHeight;
+let showT = null; // show mode: the physical target being framed
+// The window is sized to the monitor after the page loads: keep the box on the same physical
+// rect when the measured scale changes.
+window.addEventListener("resize", () => {
+  if (!innerWidth || !innerHeight) return;
+  const nx = MON_W / innerWidth, ny = MON_H / innerHeight;
+  if (Math.abs(nx - SX) < 1e-6 && Math.abs(ny - SY) < 1e-6) return;
+  const p = r && { x: r.x * SX, y: r.y * SY, w: r.w * SX, h: r.h * SY };
+  SX = nx;
+  SY = ny;
+  if (showT) return showMode(showT);
+  if (MODE === "screen") r = { x: 0, y: 0, w: innerWidth, h: innerHeight };
+  else if (p) r = fromPhys(p);
+  draw();
+});
 const MON_NAME = q.get("mname") || `Display ${MON + 1}`;
 
 const $ = (id) => document.getElementById(id);
@@ -18,12 +37,13 @@ const box = $("box"), dims = $("dims"), tools = $("tools"), hint = $("hint");
 
 // rect in CSS px
 let r = null;
+const fromPhys = (p) => ({ x: p.x / SX, y: p.y / SY, w: p.w / SX, h: p.h / SY });
 const even = (v) => Math.max(2, Math.round(v / 2) * 2);
 const toPhys = (rc) => {
   // Physical, even-sized, clamped to the monitor
-  let x = Math.max(0, Math.round(rc.x * SCALE));
-  let y = Math.max(0, Math.round(rc.y * SCALE));
-  let w = even(rc.w * SCALE), h = even(rc.h * SCALE);
+  let x = Math.max(0, Math.round(rc.x * SX));
+  let y = Math.max(0, Math.round(rc.y * SY));
+  let w = even(rc.w * SX), h = even(rc.h * SY);
   w = Math.min(w, MON_W - x - ((MON_W - x) % 2));
   h = Math.min(h, MON_H - y - ((MON_H - y) % 2));
   return { x, y, w, h };
@@ -56,7 +76,7 @@ function regionMode() {
   setHint(`Drag to draw the capture area · <b>Enter</b> lock · <b>Esc</b> / right-click cancel`);
   const rx = q.get("rx");
   if (rx !== null) {
-    r = { x: Number(rx) / SCALE, y: Number(q.get("ry")) / SCALE, w: Number(q.get("rw")) / SCALE, h: Number(q.get("rh")) / SCALE };
+    r = fromPhys({ x: Number(rx), y: Number(q.get("ry")), w: Number(q.get("rw")), h: Number(q.get("rh")) });
   }
   draw();
 
@@ -102,7 +122,7 @@ function regionMode() {
   $("preset").onchange = (e) => {
     if (!e.target.value) return;
     const [pw, ph] = e.target.value.split("x").map(Number);
-    const w = Math.min(pw / SCALE, innerWidth), h = Math.min(ph / SCALE, innerHeight);
+    const w = Math.min(pw / SX, innerWidth), h = Math.min(ph / SY, innerHeight);
     const cx = r ? r.x + r.w / 2 : innerWidth / 2, cy = r ? r.y + r.h / 2 : innerHeight / 2;
     r = {
       w, h,
@@ -143,7 +163,7 @@ async function windowMode() {
   const wins = await invoke("list_windows"); // [{hwnd,title,x,y,w,h}] physical virtual-desktop coords, top-most first
   const local = wins.map((w) => ({
     ...w,
-    cx: (w.x - MON_X) / SCALE, cy: (w.y - MON_Y) / SCALE, cw: w.w / SCALE, ch: w.h / SCALE,
+    cx: (w.x - MON_X) / SX, cy: (w.y - MON_Y) / SY, cw: w.w / SX, ch: w.h / SY,
   }));
   const pick = document.createElement("div");
   pick.className = "pick";
@@ -193,10 +213,14 @@ function screenMode() {
 function showMode(t) {
   document.body.classList.remove("selecting");
   document.body.classList.add("show");
-  r = { x: t.x / SCALE, y: t.y / SCALE, w: t.w / SCALE, h: t.h / SCALE };
-  // Frame sits just outside the capture rect
+  showT = t;
+  r = fromPhys(t);
+  // The frame's border sits just outside the capture rect: its inner edge is the boundary.
+  // Use the border width as actually drawn (it snaps to whole screen pixels).
+  box.classList.remove("hidden");
+  const bw = parseFloat(getComputedStyle(box).borderLeftWidth) || 2;
   Object.assign(box.style, {
-    left: r.x - 1 + "px", top: r.y - 1 + "px", width: r.w + 4 + "px", height: r.h + 4 + "px",
+    left: r.x - bw + "px", top: r.y - bw + "px", width: r.w + 2 * bw + "px", height: r.h + 2 * bw + "px",
   });
   box.classList.remove("hidden");
   dims.textContent = `${t.w} × ${t.h}`;
